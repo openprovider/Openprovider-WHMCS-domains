@@ -22,5 +22,4 @@ return array(
     '7b11c4dc42b3b3023073cb14e519683c' => $vendorDir . '/ralouphie/getallheaders/src/getallheaders.php',
     '2dcc1fe700145c8f64875eb0ae323e56' => $baseDir . '/helpers.php',
     'ca20aaae4a3fe829235e329cd2617217' => $baseDir . '/vendor-static/guzzlehttp/guzzle/src/functions_include.php',
-    'bec47d8cabb65f363f596b618b5c88f1' => $baseDir . '/vendor-static/guzzlehttp/psr7/src/functions_include.php',
 );

@@ -23,7 +23,6 @@ class ComposerStaticInit9a29979374213b4116ca45940115c24f
         '7b11c4dc42b3b3023073cb14e519683c' => __DIR__ . '/..' . '/ralouphie/getallheaders/src/getallheaders.php',
         '2dcc1fe700145c8f64875eb0ae323e56' => __DIR__ . '/../..' . '/helpers.php',
         'ca20aaae4a3fe829235e329cd2617217' => __DIR__ . '/../..' . '/vendor-static/guzzlehttp/guzzle/src/functions_include.php',
-        'bec47d8cabb65f363f596b618b5c88f1' => __DIR__ . '/../..' . '/vendor-static/guzzlehttp/psr7/src/functions_include.php',
     );
 
     public static $prefixLengthsPsr4 = array (
@@ -183,7 +182,8 @@ class ComposerStaticInit9a29979374213b4116ca45940115c24f
         ),
         'Psr\\Http\\Message\\' => 
         array (
-            0 => __DIR__ . '/..' . '/psr/http-message/src',
+            0 => __DIR__ . '/..' . '/psr/http-factory/src',
+            1 => __DIR__ . '/..' . '/psr/http-message/src',
         ),
         'Psr\\Http\\Client\\' => 
         array (
