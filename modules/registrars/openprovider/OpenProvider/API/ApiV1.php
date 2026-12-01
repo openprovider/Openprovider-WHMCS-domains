@@ -2,6 +2,7 @@
 
 namespace OpenProvider\API;
 
+use Openprovider\Api\Rest\Client\Base\ApiException;
 use Openprovider\Api\Rest\Client\Base\Configuration;
 use GuzzleHttp6\Client as HttpClient;
 use Psr\Log\LoggerInterface;
@@ -111,15 +112,9 @@ class ApiV1 implements ApiInterface
             $requestParameters = $this->paramsCreator->createParameters($args, $service, $apiMethod);
             $reply = $service->$apiMethod(...$requestParameters);
         } catch (\Exception $e) {
-            $responseData = $this->serializer->normalize(
-                json_decode(substr($e->getMessage(), strpos($e->getMessage(), 'response:') + strlen('response:')))
-            ) ?? $e->getMessage();
+            [$message, $code] = $this->getErrorDetails($e);
 
-            $response = $this->failedResponse(
-                $response,
-                $responseData['desc'] ?? $e->getMessage(),
-                $responseData['code'] ?? $e->getCode()
-            );
+            $response = $this->failedResponse($response, $message, $code);
             $this->log($cmd, $args, $response);
 
             return $response;
@@ -170,15 +165,9 @@ class ApiV1 implements ApiInterface
             $promise = $service->$apiMethod(...$requestParameters); // MUST be async method returning PromiseInterface
         } catch (\Exception $e) {
             // Parameter creation or immediate failure
-            $responseData = $this->serializer->normalize(
-                json_decode(substr($e->getMessage(), strpos($e->getMessage(), 'response:') + strlen('response:')))
-            ) ?? $e->getMessage();
+            [$message, $code] = $this->getErrorDetails($e);
 
-            $response = $this->failedResponse(
-                $response,
-                $responseData['desc'] ?? $e->getMessage(),
-                $responseData['code'] ?? $e->getCode()
-            );
+            $response = $this->failedResponse($response, $message, $code);
             $this->log($cmd, $args, $response);
 
             return Create::promiseFor($response);
@@ -404,6 +393,37 @@ class ApiV1 implements ApiInterface
      * @param int $code
      * @return ResponseInterface
      */
+    /**
+     * Get error message and code from an API exception
+     *
+     * @param \Exception $e
+     * @return array [message, code]
+     */
+    private function getErrorDetails(\Exception $e): array
+    {
+        // Prefer the full response body, the message only has a truncated summary
+        $body = $e instanceof ApiException ? $e->getResponseBody() : null;
+        $responseData = is_string($body) || (is_object($body) && method_exists($body, '__toString'))
+            ? json_decode((string) $body, true)
+            : $this->serializer->normalize($body);
+
+        if (!is_array($responseData)) {
+            $responseData = $this->serializer->normalize(
+                json_decode(substr($e->getMessage(), strpos($e->getMessage(), 'response:') + strlen('response:')))
+            );
+        }
+
+        $message = $responseData['desc'] ?? $e->getMessage();
+        $code = $responseData['code'] ?? $e->getCode();
+
+        // Code 399 keeps the actual reason in data
+        if ($code == 399 && isset($responseData['data']) && is_scalar($responseData['data']) && $responseData['data'] !== '') {
+            $message .= '. ' . $responseData['data'];
+        }
+
+        return [(string) $message, (int) $code];
+    }
+
     private function failedResponse(ResponseInterface $response, string $message, int $code): ResponseInterface
     {
         $response->setMessage($message);
