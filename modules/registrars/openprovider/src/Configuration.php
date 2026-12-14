@@ -54,6 +54,11 @@ class Configuration
         return array_key_exists($key, self::$config) ? self::$config[$key] : $defaultValue;
     }
 
+    public static function getExpiryDateField(): string
+    {
+        return self::getOrDefault('renewalDateSync', true) ? 'renewalDate' : 'expirationDate';
+    }
+
     public static function getApiUrl($apiMethod)
     {
         return self::getServerUrl() . "modules/registrars/openprovider/api/{$apiMethod}";

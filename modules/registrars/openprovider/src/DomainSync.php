@@ -155,16 +155,17 @@ class DomainSync
         // Sync the expiry date from OpenProvider
         $whmcs_expiry_date = new Carbon($this->objectDomain->expirydate);
 
+        $expiryField = Configuration::getExpiryDateField();
         // Check if we have a valid timestamp.
         if($whmcs_expiry_date->getTimestamp() > 0)
         {
-            $expiry_date_result = General::compare_dates($whmcs_expiry_date->toDateString(), $this->op_domain['renewalDate'], '0', 'Y-m-d H:i:s');
+            $expiry_date_result = General::compare_dates($whmcs_expiry_date->toDateString(), $this->op_domain[$expiryField], '0', 'Y-m-d H:i:s');
         }
         else
         {
             // There is no valid timestamp.
             $expiry_date_result = [
-                'date' => $this->op_domain['renewalDate']
+                'date' => $this->op_domain[$expiryField]
             ];
         }
 

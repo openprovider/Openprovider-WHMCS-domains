@@ -61,7 +61,7 @@ class DomainSyncController extends BaseController
             $domainOp = $this->apiHelper->getDomain($this->api_domain);
 
             // Update expiry date from OpenProvider
-            $expiration_date = Carbon::createFromFormat('Y-m-d H:i:s', $domainOp['renewalDate'], 'Europe/Amsterdam')
+            $expiration_date = Carbon::createFromFormat('Y-m-d H:i:s', $domainOp[Configuration::getExpiryDateField()], 'Europe/Amsterdam')
                 ->toDateString();
 
             // Determine domain status based on OpenProvider data

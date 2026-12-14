@@ -99,11 +99,7 @@ class DomainInformationController extends BaseController
         $response['transferlock']           = $op_domain['isLocked'];        
         $response['addons']['hasidprotect'] = $op_domain['isPrivateWhoisEnabled'];
 
-        if(Configuration::getOrDefault('renewalDateSync', true)) {
-            $response['expirydate']         = $op_domain['renewalDate'];
-        }else{
-            $response['expirydate']         = $op_domain['expirationDate'];
-        }
+        $response['expirydate'] = $op_domain[Configuration::getExpiryDateField()];
 
         if (!Cache::has($op_domain['domain']['extension'])) {
             if (($op_domain['isLockable'] ?? false)) {
