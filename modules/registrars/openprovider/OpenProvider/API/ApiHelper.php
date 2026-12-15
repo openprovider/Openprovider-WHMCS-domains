@@ -310,17 +310,8 @@ class ApiHelper
                 $domainOp['isPrivateWhoisEnabled'] = true;
             }
 
-            if (!is_null($this->apiClient)) {
-                $this->apiClient->call('modifyDomainRequest', [
-                    'id' => $domainOp['id'],
-                    'isPrivateWhoisEnabled' => $idprotection,
-                ]);
-            } else {
-                $args = [
-                    'isPrivateWhoisEnabled' => $idprotection,
-                ];
-                $this->updateDomain($domainOp['id'], $args);
-            }
+            // Throws when Openprovider rejects the change
+            $this->updateDomain($domainOp['id'], ['isPrivateWhoisEnabled' => $idprotection]);
 
             return [
                 'status'      => 'changed',
