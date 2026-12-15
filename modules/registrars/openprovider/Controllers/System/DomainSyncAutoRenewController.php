@@ -166,7 +166,8 @@ class DomainSyncAutoRenewController extends BaseController
             $result = $this->apiHelper->toggleWhoisProtection($this->domain, $domainOp);
 
         } catch (\Exception $e) {
-            \logModuleCall('OpenProvider', 'Save identity toggle', $this->domain->domain, [$this->domain->domain, @$domainOp], $e->getMessage(), [$params['Password']]);
+            \logModuleCall('OpenProvider', 'Save identity toggle', $this->domain->domain, [$this->domain->domain, @$domainOp], $e->getMessage(), []);
+            return;
         }
 
         if($result != 'correct')
