@@ -4,6 +4,7 @@ namespace OpenProvider\WhmcsRegistrar\Controllers\Hooks;
 
 use OpenProvider\API\ApiHelper;
 use OpenProvider\WhmcsRegistrar\helpers\DomainFullNameToDomainObject;
+use OpenProvider\WhmcsRegistrar\src\Notification;
 use WHMCS\Database\Capsule;
 use WeDevelopCoffee\wPower\Models\Domain;
 
@@ -58,6 +59,62 @@ class DomainController
         } catch (\Exception $e) {
                 \logModuleCall('OpenProvider', 'Update auto renew', $domain->domain, @$op_domain, $e->getMessage(), [$vars['Password']]);
             return false;
+        }
+    }
+
+    /**
+     * Remember the ID protection value shown on the admin domain page.
+     *
+     * @param array $vars
+     * @return array
+     */
+    public function rememberIdProtection($vars)
+    {
+        $domain = $this->domain->find($vars['id'] ?? 0);
+
+        if ($domain && $domain->registrar == 'openprovider')
+            $_SESSION['op_idprotection'][(int) $domain->id] = (int) $domain->idprotection;
+
+        return [];
+    }
+
+    /**
+     * Send the ID protection setting to Openprovider when the admin changed it.
+     *
+     * @param array $vars
+     * @return void
+     */
+    public function syncIdProtection($vars)
+    {
+        $domainId = (int) ($vars['domainid'] ?? 0);
+        $previous = $_SESSION['op_idprotection'][$domainId] ?? null;
+
+        // The domain page was not viewed, so the toggle was not used
+        if ($previous === null)
+            return;
+
+        $domain = $this->domain->find($domainId);
+
+        if (!$domain || $domain->registrar != 'openprovider' || $domain->status != 'Active')
+            return;
+
+        // Unrelated edits must not change privacy at Openprovider
+        if ((int) $domain->idprotection === $previous)
+            return;
+
+        $_SESSION['op_idprotection'][$domainId] = (int) $domain->idprotection;
+
+        $op_domain = null;
+        try {
+            $op_domain = $this->apiHelper->getDomain(DomainFullNameToDomainObject::convert($domain->domain));
+            $this->apiHelper->toggleWhoisProtection($domain, $op_domain);
+        } catch (\Exception $e) {
+            \logModuleCall('OpenProvider', 'Save identity toggle', $domain->domain, $op_domain, $e->getMessage(), []);
+
+            if ($e->getMessage() == 'Wpp contract is not signed') {
+                (new Notification())->WPP_contract_unsigned_one_domain($domain->domain)
+                    ->send_to_admins();
+            }
         }
     }
 

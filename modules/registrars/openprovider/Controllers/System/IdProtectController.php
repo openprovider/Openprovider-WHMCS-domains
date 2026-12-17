@@ -57,6 +57,7 @@ class IdProtectController extends BaseController
         $op_domain_obj      = DomainFullNameToDomainObject::convert($domain->domain);
         try {
             $opDomain = $this->apiHelper->getDomain($op_domain_obj);
+            $this->apiHelper->toggleWhoisProtection($domain, $opDomain);
         } catch (\Exception $e) {
             \logModuleCall('OpenProvider', 'Save identity toggle',$params['domainname'], [$domain->domain, @$opDomain, $domain], $e->getMessage(), [$params['Password']]);
             if ($e->getMessage() == 'Wpp contract is not signed') {
@@ -69,7 +70,6 @@ class IdProtectController extends BaseController
             );
         }
 
-        $this->apiHelper->toggleWhoisProtection($domain, $opDomain);
         return array(
             'success' => 'success',
         );
