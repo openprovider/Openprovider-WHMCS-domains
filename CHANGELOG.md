@@ -1,5 +1,13 @@
 # Changelog
 
+## v5.13.12
+
+###### Features and improvements
+- Upgraded the bundled `guzzlehttp/psr7` library to `v2.13.6`, which supports both `psr/http-message` 1.x and 2.x.
+
+###### Bugfixes
+- Fixed: Fatal error during cron runs caused by a `psr/http-message` version conflict with other modules.
+
 ## v5.13.11
 
 ###### Bugfixes
