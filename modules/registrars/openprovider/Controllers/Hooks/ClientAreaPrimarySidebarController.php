@@ -72,9 +72,14 @@ class ClientAreaPrimarySidebarController
             return;
         }
 
-        if ($url = $this->dnsHelper->getDnsUrlOrFail($domainId)) {
-            // Update the URL.
-            $dnsManagement->setUri($url);
+        $fallback = "dnsmanagement.php?domainid={$domainId}";
+        $url = $this->dnsHelper->getDnsUrlOrFail($domainId, false, $fallback);
+        if (!$url) {
+            return;
+        }
+
+        $dnsManagement->setUri($url);
+        if ($url !== $fallback) {
 
             // WHMCS does not natively support target="_blank".
             $id    = $dnsManagement->getId();
@@ -86,10 +91,7 @@ jQuery( document ).ready(function() {
 </script>
 <a href=\'#\' style=\'display:none;\'>';
             $dnsManagement->setLabel($label);
-            return;
         }
-        // Fallback to custom DNS Management page if single-domain DNS URL is not available
-        $dnsManagement->setUri("dnsmanagement.php?domainid={$domainId}");
     }
 
     private function addDNSSECMenuItem($primarySidebar)
