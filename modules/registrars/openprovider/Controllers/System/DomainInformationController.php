@@ -4,6 +4,7 @@ namespace OpenProvider\WhmcsRegistrar\Controllers\System;
 
 use OpenProvider\API\ApiInterface;
 use OpenProvider\API\ApiHelper;
+use OpenProvider\API\APIConfig;
 use OpenProvider\WhmcsRegistrar\helpers\ArrayFromFileExtractor;
 use WeDevelopCoffee\wPower\Core\Path;
 use WHMCS\Carbon;
@@ -206,10 +207,11 @@ class DomainInformationController extends BaseController
             'pending_suspension'                => false,
             'domain_contact_change_expiry_date' => false,
             'irtp_verification_trigger_fields'  => [
-                'Registrant' => [
+                // Keys must match GetContactDetails output (Owner / Company Name)
+                APIConfig::$handlesNames['ownerHandle'] => [
                     'First Name',
                     'Last Name',
-                    'Organization Name',
+                    'Company Name',
                     'Email Address',
                 ],
             ],
