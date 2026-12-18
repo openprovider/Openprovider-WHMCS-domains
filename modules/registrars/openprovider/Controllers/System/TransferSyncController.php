@@ -3,6 +3,7 @@
 namespace OpenProvider\WhmcsRegistrar\Controllers\System;
 
 use OpenProvider\API\ApiHelper;
+use OpenProvider\WhmcsRegistrar\src\Configuration;
 use WeDevelopCoffee\wPower\Core\Core;
 use OpenProvider\API\Domain;
 use WeDevelopCoffee\wPower\Controllers\BaseController;
@@ -69,7 +70,7 @@ class TransferSyncController extends BaseController
 
                 $expiryDate = Carbon::createFromFormat(
                         'Y-m-d H:i:s',
-                        $opInfo['renewalDate'],
+                        $opInfo[Configuration::getExpiryDateField()],
                         'Europe/Amsterdam'
                     )->toDateString();
 
