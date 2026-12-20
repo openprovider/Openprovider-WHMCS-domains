@@ -474,9 +474,12 @@ class DomainSyncAutoRenew
             $result = $this->apiHelper->toggleWhoisProtection($this->objectDomain, $this->op_domain);
 
         } catch (\Exception $e) {
-            \logModuleCall('OpenProvider', 'Save identity toggle', $this->objectDomain->domain, [$this->op_domain_obj->domain, @$this->op_domain, $this->op_domain_obj], $e->getMessage(), [$params['Password']]);
+            \logModuleCall('OpenProvider', 'Save identity toggle', $this->objectDomain->domain, [$this->op_domain_obj->domain, @$this->op_domain, $this->op_domain_obj], $e->getMessage(), []);
 
-            $this->unsigned_wpp_contract_domains[] = $this->objectDomain->domain;
+            if ($e->getMessage() == 'Wpp contract is not signed') {
+                $this->unsigned_wpp_contract_domains[] = $this->objectDomain->domain;
+            }
+            return;
         }
 
         if($result != 'correct')

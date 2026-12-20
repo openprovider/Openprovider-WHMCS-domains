@@ -27,6 +27,21 @@ return [
         'priority' =>  1,
         'controller' => 'DomainController@saveDomainEdit'
     ],
+    [
+        'hookPoint' => 'DomainEdit',
+        'priority' =>  2,
+        'controller' => 'DomainController@syncIdProtection'
+    ],
+    [
+        'hookPoint' => 'AdminClientDomainsTabFields',
+        'priority' =>  2,
+        'controller' => 'DomainController@rememberIdProtection'
+    ],
+    [
+        'hookPoint' => 'AdminAreaFooterOutput',
+        'priority' =>  3,
+        'controller' => 'DomainController@idProtectionErrorPopup'
+    ],
     // [
     //     'hookPoint' => 'ClientAreaPrimarySidebar',
     //     'priority' =>  1,
