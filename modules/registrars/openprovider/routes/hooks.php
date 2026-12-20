@@ -37,6 +37,11 @@ return [
         'priority' =>  2,
         'controller' => 'DomainController@rememberIdProtection'
     ],
+    [
+        'hookPoint' => 'AdminAreaFooterOutput',
+        'priority' =>  3,
+        'controller' => 'DomainController@idProtectionErrorPopup'
+    ],
     // [
     //     'hookPoint' => 'ClientAreaPrimarySidebar',
     //     'priority' =>  1,

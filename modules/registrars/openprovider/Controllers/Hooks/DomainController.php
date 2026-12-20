@@ -72,8 +72,12 @@ class DomainController
     {
         $domain = $this->domain->find($vars['id'] ?? 0);
 
-        if ($domain && $domain->registrar == 'openprovider')
-            $_SESSION['op_idprotection'][(int) $domain->id] = (int) $domain->idprotection;
+        if ($domain && $domain->registrar == 'openprovider') {
+            $_SESSION['op_idprotection'][(int) $domain->id] = [
+                'idprotection'    => (int) $domain->idprotection,
+                'recurringamount' => $domain->recurringamount,
+            ];
+        }
 
         return [];
     }
@@ -90,7 +94,7 @@ class DomainController
         $previous = $_SESSION['op_idprotection'][$domainId] ?? null;
 
         // The domain page was not viewed, so the toggle was not used
-        if ($previous === null)
+        if (!is_array($previous))
             return;
 
         $domain = $this->domain->find($domainId);
@@ -99,10 +103,8 @@ class DomainController
             return;
 
         // Unrelated edits must not change privacy at Openprovider
-        if ((int) $domain->idprotection === $previous)
+        if ((int) $domain->idprotection === $previous['idprotection'])
             return;
-
-        $_SESSION['op_idprotection'][$domainId] = (int) $domain->idprotection;
 
         $op_domain = null;
         try {
@@ -111,11 +113,78 @@ class DomainController
         } catch (\Exception $e) {
             \logModuleCall('OpenProvider', 'Save identity toggle', $domain->domain, $op_domain, $e->getMessage(), []);
 
+            // Keep WHMCS (flag and addon price) matching Openprovider
+            Capsule::table('tbldomains')->where('id', $domainId)->update([
+                'idprotection'    => $previous['idprotection'],
+                'recurringamount' => $previous['recurringamount'],
+            ]);
+
+            $_SESSION['op_idprotection_error'] = [
+                'domainid' => $domainId,
+                'message'  => $e->getMessage(),
+                'ts'       => time(),
+            ];
+
             if ($e->getMessage() == 'Wpp contract is not signed') {
                 (new Notification())->WPP_contract_unsigned_one_domain($domain->domain)
                     ->send_to_admins();
             }
+            return;
         }
+
+        $_SESSION['op_idprotection'][$domainId]['idprotection'] = (int) $domain->idprotection;
+    }
+
+    /**
+     * Show the admin why the ID protection change was not saved.
+     *
+     * @param array $vars
+     * @return string
+     */
+    public function idProtectionErrorPopup($vars)
+    {
+        $error = $_SESSION['op_idprotection_error'] ?? null;
+
+        if (!$error || ($vars['filename'] ?? '') !== 'clientsdomains')
+            return '';
+
+        unset($_SESSION['op_idprotection_error']);
+
+        // Only on the saved domain, right after the save
+        $domainId = (int) ($_GET['id'] ?? $_GET['domainid'] ?? 0);
+        if ($domainId !== (int) $error['domainid'] || time() - (int) $error['ts'] > 30)
+            return '';
+
+        $message = 'Openprovider rejected the ID Protection change, so ID Protection and its price were set back to their previous values. Error: ' . $error['message'];
+        $text = json_encode($message, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
+
+        return <<<HTML
+        <div class="modal fade" id="opIdProtectModal" tabindex="-1" role="dialog">
+          <div class="modal-dialog" role="document">
+            <div class="modal-content">
+              <div class="modal-header" style="background:#f2dede;color:#a94442;">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+                <h4 class="modal-title" style="color:#a94442;">ID Protection: Not Changed</h4>
+              </div>
+              <div class="modal-body"><p id="opIdProtectMessage"></p></div>
+              <div class="modal-footer"><button type="button" class="btn btn-danger" data-dismiss="modal">OK</button></div>
+            </div>
+          </div>
+        </div>
+        <script>
+        (function () {
+            var text = {$text};
+            if (window.jQuery && jQuery.fn.modal) {
+                jQuery(function () {
+                    jQuery('#opIdProtectMessage').text(text);
+                    jQuery('#opIdProtectModal').modal('show');
+                });
+            } else {
+                alert(text);
+            }
+        })();
+        </script>
+        HTML;
     }
 
     /**
