@@ -74,8 +74,11 @@ class DomainController
 
         if ($domain && $domain->registrar == 'openprovider') {
             $_SESSION['op_idprotection'][(int) $domain->id] = [
-                'idprotection'    => (int) $domain->idprotection,
-                'recurringamount' => $domain->recurringamount,
+                'idprotection'       => (int) $domain->idprotection,
+                'recurringamount'    => $domain->recurringamount,
+                'registrationperiod' => (int) $domain->registrationperiod,
+                'dnsmanagement'      => (int) $domain->dnsmanagement,
+                'emailforwarding'    => (int) $domain->emailforwarding,
             ];
         }
 
@@ -113,16 +116,21 @@ class DomainController
         } catch (\Exception $e) {
             \logModuleCall('OpenProvider', 'Save identity toggle', $domain->domain, $op_domain, $e->getMessage(), []);
 
-            // Keep WHMCS (flag and addon price) matching Openprovider
-            Capsule::table('tbldomains')->where('id', $domainId)->update([
-                'idprotection'    => $previous['idprotection'],
-                'recurringamount' => $previous['recurringamount'],
-            ]);
+            // Keep WHMCS matching Openprovider
+            $update = ['idprotection' => $previous['idprotection']];
+
+            // Restore the price only if ID protection was its only change
+            $priceRestored = $this->onlyIdProtectionChangedPrice($domain, $previous);
+            if ($priceRestored)
+                $update['recurringamount'] = $previous['recurringamount'];
+
+            Capsule::table('tbldomains')->where('id', $domainId)->update($update);
 
             $_SESSION['op_idprotection_error'] = [
-                'domainid' => $domainId,
-                'message'  => $e->getMessage(),
-                'ts'       => time(),
+                'domainid'      => $domainId,
+                'message'       => $e->getMessage(),
+                'priceRestored' => $priceRestored,
+                'ts'            => time(),
             ];
 
             if ($e->getMessage() == 'Wpp contract is not signed') {
@@ -133,6 +141,37 @@ class DomainController
         }
 
         $_SESSION['op_idprotection'][$domainId]['idprotection'] = (int) $domain->idprotection;
+    }
+
+    /**
+     * Check that no other price input changed in the same save.
+     *
+     * @param object $domain
+     * @param array $previous
+     * @return bool
+     */
+    private function onlyIdProtectionChangedPrice($domain, array $previous): bool
+    {
+        foreach (['registrationperiod', 'dnsmanagement', 'emailforwarding'] as $field) {
+            if ((int) $domain->$field !== ($previous[$field] ?? null))
+                return false;
+        }
+
+        // A typed amount in the form is the admin's own price
+        if (isset($_POST['recurringamount']) && !$this->samePrice($_POST['recurringamount'], $previous['recurringamount']))
+            return false;
+
+        return true;
+    }
+
+    /**
+     * @param mixed $a
+     * @param mixed $b
+     * @return bool
+     */
+    private function samePrice($a, $b): bool
+    {
+        return round((float) $a, 2) === round((float) $b, 2);
     }
 
     /**
@@ -155,7 +194,10 @@ class DomainController
         if ($domainId !== (int) $error['domainid'] || time() - (int) $error['ts'] > 30)
             return '';
 
-        $message = 'Openprovider rejected the ID Protection change, so ID Protection and its price were set back to their previous values. Error: ' . $error['message'];
+        $message = !empty($error['priceRestored'])
+            ? 'Openprovider rejected the ID Protection change, so ID Protection and its price were set back to their previous values.'
+            : 'Openprovider rejected the ID Protection change, so ID Protection was set back to its previous value. Other price settings also changed in this save, so the Recurring Amount was not changed: please check it.';
+        $message .= ' Error: ' . $error['message'];
         $text = json_encode($message, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
 
         return <<<HTML
