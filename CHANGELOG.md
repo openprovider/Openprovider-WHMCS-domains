@@ -1,5 +1,10 @@
 # Changelog
 
+## v5.13.13
+
+###### Bugfixes
+- Fixed: Customer additional data not being sent to Openprovider for domain transfers.
+
 ## v5.13.12
 
 ###### Features and improvements
