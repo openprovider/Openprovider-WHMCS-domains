@@ -187,7 +187,7 @@ class ContactController extends BaseController
                 $params['domainname'] ?? '',
                 $e->getMessage(),
                 null,
-                null
+                []
             );
             $values["error"] = $e->getMessage();
         }
