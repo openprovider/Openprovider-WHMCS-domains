@@ -3,6 +3,7 @@
 namespace OpenProvider\WhmcsRegistrar\Controllers\Hooks;
 
 use OpenProvider\API\ApiHelper;
+use OpenProvider\WhmcsRegistrar\src\Configuration;
 use OpenProvider\WhmcsRegistrar\helpers\DomainFullNameToDomainObject;
 use WHMCS\Database\Capsule;
 use WeDevelopCoffee\wPower\Models\Domain;
@@ -102,8 +103,9 @@ class DomainController
             $domainObj = DomainFullNameToDomainObject::convert($domainName);
             $opDomain  = $this->apiHelper->getDomain($domainObj);
 
-            if (!empty($opDomain['renewalDate'])) {
-                $expiryDate = date('Y-m-d', strtotime($opDomain['renewalDate']));
+            $expiryField = Configuration::getExpiryDateField();
+            if (!empty($opDomain[$expiryField])) {
+                $expiryDate = date('Y-m-d', strtotime($opDomain[$expiryField]));
 
                 localAPI('UpdateClientDomain', [
                     'domainid'   => $domainId,
