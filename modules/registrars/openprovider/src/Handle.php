@@ -113,10 +113,73 @@ class Handle
         }
         else
         {
-            $this->create($params, $type);
+            // No exact match: try to reuse (and update) the client's latest handle instead of duplicating it.
+            if(!$this->reuseLatestHandle($params, $type))
+                $this->create($params, $type);
         }
 
         return $this->model->handle;
+    }
+
+    /**
+     * Reuse the client's latest handle when it belongs to the same contact, updating it at OP if needed.
+     *
+     * @param array $params
+     * @param string $type
+     * @return bool true when a handle was reused
+     */
+    protected function reuseLatestHandle($params, $type)
+    {
+        $preparedModel = $this->model;
+
+        $candidates = $this->model->newQuery()
+            ->where('user_id', $this->model->user_id)
+            ->where('registrar', $this->model->registrar)
+            ->where('type', $type)
+            ->where('handle', '!=', '')
+            ->orderBy('id', 'desc')
+            ->get();
+
+        foreach($candidates as $candidate)
+        {
+            $candidateCustomer = $candidate->data;
+
+            // Extension specific data (e.g. ES identification) must match, otherwise it is a different contact.
+            if(!is_object($candidateCustomer)
+                || $candidateCustomer->extensionAdditionalData != $this->customer->extensionAdditionalData
+                || !$this->checkIfAdditionalDataMatches($candidate))
+                continue;
+
+            $this->model = $candidate;
+
+            try {
+                $action = $this->findChanges($params);
+            } catch (\Exception $e) {
+                $action = 'create';
+            }
+
+            // Name or company changed (or handle gone at OP): this is a new contact.
+            if($action == 'create')
+                break;
+
+            if($action == 'update')
+                $this->update($params);
+            else
+            {
+                // Same data at OP, only refresh the local copy.
+                $this->model->data = $this->customer;
+                $this->model->save(['overrideUniqueCheck' => true]);
+            }
+
+            $this->model->type = $type;
+            $this->model->saveWithDomain($params['domainid'], $type);
+
+            return true;
+        }
+
+        $this->model = $preparedModel;
+
+        return false;
     }
 
     /**
