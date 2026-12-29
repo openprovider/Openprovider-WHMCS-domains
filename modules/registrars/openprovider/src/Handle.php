@@ -113,10 +113,81 @@ class Handle
         }
         else
         {
-            $this->create($params, $type);
+            // No exact match: try to reuse (and update) the client's latest handle instead of duplicating it.
+            if(!$this->reuseLatestHandle($params, $type))
+                $this->create($params, $type);
         }
 
         return $this->model->handle;
+    }
+
+    /**
+     * Reuse the client's latest handle when it belongs to the same contact, updating it at OP if needed.
+     *
+     * @param array $params
+     * @param string $type
+     * @return bool true when a handle was reused
+     */
+    protected function reuseLatestHandle($params, $type)
+    {
+        $preparedModel = $this->model;
+
+        $candidates = $this->model->newQuery()
+            ->where('user_id', $this->model->user_id)
+            ->where('registrar', $this->model->registrar)
+            ->where('type', $type)
+            ->where('handle', '!=', '')
+            ->orderBy('id', 'desc')
+            ->get();
+
+        foreach($candidates as $candidate)
+        {
+            $candidateCustomer = $candidate->data;
+
+            // Extension specific data (e.g. ES identification) must match, otherwise it is a different contact.
+            if(!is_object($candidateCustomer)
+                || $candidateCustomer->extensionAdditionalData != $this->customer->extensionAdditionalData
+                || !$this->checkIfAdditionalDataMatches($candidate))
+                continue;
+
+            // Different name or company is a different contact; skip locally without an API call.
+            if($candidateCustomer->name->firstName != $this->customer->name->firstName
+                || $candidateCustomer->name->lastName != $this->customer->name->lastName
+                || $candidateCustomer->companyName != $this->customer->companyName)
+                continue;
+
+            $this->model = $candidate;
+
+            try {
+                $action = $this->findChanges($params);
+
+                // Changed at OP or handle gone: try the next candidate.
+                if($action == 'create')
+                    continue;
+
+                if($action == 'update')
+                    $this->update($params);
+                else
+                {
+                    // Same data at OP, only refresh the local copy.
+                    $this->model->data = $this->customer;
+                    $this->model->save(['overrideUniqueCheck' => true]);
+                    $this->saveData();
+                }
+
+                $this->model->type = $type;
+                $this->model->saveWithDomain($params['domainid'], $type);
+
+                return true;
+            } catch (\Throwable $e) {
+                // Any failure falls back to creating a new handle, as before.
+                break;
+            }
+        }
+
+        $this->model = $preparedModel;
+
+        return false;
     }
 
     /**
@@ -413,10 +484,27 @@ class Handle
     {
         $this->customer->handle = $this->model->handle;
         $result                 = $this->apiHelper->updateCustomer($this->customer->handle, $this->customer);
+        // Keep the handle out of the stored data so it still matches freshly built customers.
+        $this->customer->handle = null;
         $this->model->data      = $this->customer;
         $this->model->save(['overrideUniqueCheck' => true]);
+        $this->saveData();
 
         return $this;
+    }
+
+    /**
+     * Force-save the serialized handle data.
+     *
+     * @return void
+     */
+    protected function saveData()
+    {
+        $this->model->newQuery()
+            ->where('id', $this->model->id)
+            ->update(['data' => $this->model->getAttributes()['data']]);
+
+        $this->model->syncOriginal();
     }
 
     /**
