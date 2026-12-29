@@ -1,5 +1,49 @@
 # Changelog
 
+## v5.13.13
+
+###### Bugfixes
+- Fixed: Customer additional data not being sent to Openprovider for domain transfers.
+
+## v5.13.12
+
+###### Features and improvements
+- Upgraded the bundled `guzzlehttp/psr7` library to `v2.13.6`, which supports both `psr/http-message` 1.x and 2.x.
+
+###### Bugfixes
+- Fixed: Fatal error during cron runs caused by a `psr/http-message` version conflict with other modules.
+
+## v5.13.11
+
+###### Bugfixes
+- Fixed: Module logging causing a fatal `TypeError` in WHMCS 9.1, which caused module features to fail, including domain Sync.
+
+## v5.13.10
+
+###### Bugfixes
+- Fixed: Registration failing for `.scot` and related TLDs when 'Domain Name Variants' is empty.
+- Fixed: Contact details page showing no contacts in sandbox mode, causing a fatal error on save.
+- Fixed: `DomainGetWhoisInfo` and `DomainUpdateWhoisInfo` API calls returning HTTP 500 in sandbox mode.
+
+## v5.13.9
+
+###### Bugfixes
+- Fixed: Locale value not being preserved when updating WHOIS contact details.
+- Fixed: Company or Individual ID fields appearing and being required for TLDs that do not require identification details.
+- Fixed: Balance widget displaying a hardcoded EUR symbol instead of the reseller account currency.
+- Fixed: Deprecated DomainSync cronjob failing when executed.
+- Fixed: Reauthentication failing after Openprovider credentials are changed due to stale authentication cache.
+
+## v5.13.8
+
+###### Features and improvements
+- Added support for managing DNS records directly from the WHMCS admin domain management page.
+
+###### Bugfixes
+- Fixed: DNS zone duplication when managing records for domains using Sectigo DNS.
+- Fixed: DNS Management tab disappearing when navigating to the DNSSEC management page for domains using Sectigo DNS.
+- Fixed: Unnecessary additional domain fields appearing in the WHMCS domain registration form.
+
 ## v5.13.7
 
 ###### Bugfixes
