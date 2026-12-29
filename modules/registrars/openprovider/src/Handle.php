@@ -169,6 +169,7 @@ class Handle
                 // Same data at OP, only refresh the local copy.
                 $this->model->data = $this->customer;
                 $this->model->save(['overrideUniqueCheck' => true]);
+                $this->saveData();
             }
 
             $this->model->type = $type;
@@ -476,10 +477,27 @@ class Handle
     {
         $this->customer->handle = $this->model->handle;
         $result                 = $this->apiHelper->updateCustomer($this->customer->handle, $this->customer);
+        // Keep the handle out of the stored data so it still matches freshly built customers.
+        $this->customer->handle = null;
         $this->model->data      = $this->customer;
         $this->model->save(['overrideUniqueCheck' => true]);
+        $this->saveData();
 
         return $this;
+    }
+
+    /**
+     * Force-save the serialized handle data.
+     *
+     * @return void
+     */
+    protected function saveData()
+    {
+        $this->model->newQuery()
+            ->where('id', $this->model->id)
+            ->update(['data' => $this->model->getAttributes()['data']]);
+
+        $this->model->syncOriginal();
     }
 
     /**
