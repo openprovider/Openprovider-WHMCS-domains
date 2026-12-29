@@ -150,32 +150,39 @@ class Handle
                 || !$this->checkIfAdditionalDataMatches($candidate))
                 continue;
 
+            // Different name or company is a different contact; skip locally without an API call.
+            if($candidateCustomer->name->firstName != $this->customer->name->firstName
+                || $candidateCustomer->name->lastName != $this->customer->name->lastName
+                || $candidateCustomer->companyName != $this->customer->companyName)
+                continue;
+
             $this->model = $candidate;
 
             try {
                 $action = $this->findChanges($params);
-            } catch (\Exception $e) {
-                $action = 'create';
-            }
 
-            // Name or company changed (or handle gone at OP): this is a new contact.
-            if($action == 'create')
+                // Changed at OP or handle gone: try the next candidate.
+                if($action == 'create')
+                    continue;
+
+                if($action == 'update')
+                    $this->update($params);
+                else
+                {
+                    // Same data at OP, only refresh the local copy.
+                    $this->model->data = $this->customer;
+                    $this->model->save(['overrideUniqueCheck' => true]);
+                    $this->saveData();
+                }
+
+                $this->model->type = $type;
+                $this->model->saveWithDomain($params['domainid'], $type);
+
+                return true;
+            } catch (\Throwable $e) {
+                // Any failure falls back to creating a new handle, as before.
                 break;
-
-            if($action == 'update')
-                $this->update($params);
-            else
-            {
-                // Same data at OP, only refresh the local copy.
-                $this->model->data = $this->customer;
-                $this->model->save(['overrideUniqueCheck' => true]);
-                $this->saveData();
             }
-
-            $this->model->type = $type;
-            $this->model->saveWithDomain($params['domainid'], $type);
-
-            return true;
         }
 
         $this->model = $preparedModel;
